@@ -16,6 +16,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # The Central and GPG secrets are stored in this environment.
+    environment: j2cl-m-p-release
 
     steps:
     - uses: actions/checkout@v5
