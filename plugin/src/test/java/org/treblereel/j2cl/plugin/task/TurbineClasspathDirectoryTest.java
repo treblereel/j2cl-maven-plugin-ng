@@ -25,6 +25,7 @@ import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.Dependency;
@@ -67,7 +68,9 @@ class TurbineClasspathDirectoryTest {
             public Collection<Dependency> getDependencies() { return List.of(); }
         };
 
-        try (BuildContext context = new BuildContext(project, null, null, null)) {
+        BuildConfig config = new BuildConfig(List.of(), List.of(), null, "app.js", directory.toString(), "SIMPLE",
+                java.util.Map.of(), false, null, false, "ECMASCRIPT_2017", true, "BROWSER", java.util.Map.of());
+        try (BuildContext context = new BuildContext(project, config, null, null)) {
             TurbineCodeTask task = new TurbineCodeTask(dependency, context, LOG);
             Path output = Files.createDirectories(task.outputPath());
             task.doCompile(List.of(source.toString()), Set.of(classes.toString()), List.of(classes.toString()),

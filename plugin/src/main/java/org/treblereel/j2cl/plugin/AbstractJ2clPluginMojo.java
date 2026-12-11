@@ -28,6 +28,7 @@ import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
+import org.treblereel.j2cl.plugin.config.JavaRelease;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
@@ -150,6 +151,14 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
      */
     @Parameter(defaultValue = "MAVEN")
     protected String annotationProcessorMode;
+
+    /**
+     * The Java release to compile at, for Turbine, javac and the J2CL transpiler. When not set, the plugin
+     * uses the {@code release} of maven-compiler-plugin or the {@code maven.compiler.release} property, and
+     * otherwise 21. It cannot be newer than the JDK that runs Maven.
+     */
+    @Parameter(property = "j2cl.release")
+    protected String release;
 
     /**
      * Selects the compilation backend. Supported values:
@@ -331,7 +340,7 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
                 backend,
                 wasmEntryPoints,
                 wasmJreJsZip
-        );
+        ).release(javaRelease());
 
         try (BuildContext buildContext = new BuildContext(
                 project,
@@ -355,6 +364,14 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
             ReactorCacheInvalidation.invalidate(
                     project, buildContext.getOutputDirectory());
             process(project, buildContext, buildLog);
+        }
+    }
+
+    protected int javaRelease() throws MojoExecutionException {
+        try {
+            return JavaRelease.resolve(release, project, session.getUserProperties());
+        } catch (IllegalArgumentException e) {
+            throw new MojoExecutionException(e.getMessage(), e);
         }
     }
 

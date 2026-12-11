@@ -30,6 +30,7 @@ public class BuildConfig implements Config {
     private final String backend;
     private final List<String> wasmEntryPoints;
     private final File wasmJreJsZip;
+    private int release = JavaRelease.DEFAULT;
 
     public BuildConfig(List<File> extraClasspath, List<Artifact> extraJsZips, File bootstrapClasspath,
                        String initialScriptFilename, String webappDirectory, String compilationLevel, Map<String, Object> defines,
@@ -170,6 +171,16 @@ public class BuildConfig implements Config {
     @Override
     public File getWasmJreJsZip() {
         return wasmJreJsZip;
+    }
+
+    @Override
+    public int release() {
+        return release;
+    }
+
+    public BuildConfig release(int release) {
+        this.release = release;
+        return this;
     }
 
 }

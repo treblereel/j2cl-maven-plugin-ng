@@ -23,6 +23,7 @@ public final class ConfigurationFingerprint {
         values.put("plugin", Versions.PLUGIN_VERSION);
         if (type != OutputTypes.UNZIPPED_DEPENDENCIES && type != OutputTypes.STRIPPED_SOURCES) {
             values.put("backend", config.backend());
+            values.put("release", config.release());
             values.put("classpath", paths(config.getExtraClasspath()));
             values.put("bootstrapClasspath", path(config.getBootstrapClasspath()));
             values.put("processorArguments", new TreeMap<>(config.annotationProcessorsArgs()));

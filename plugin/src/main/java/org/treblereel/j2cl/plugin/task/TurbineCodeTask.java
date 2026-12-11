@@ -64,7 +64,8 @@ public class TurbineCodeTask extends ByteCodeTask {
         arguments.addAll(classpath);
         arguments.add("--javacopts");
         arguments.addAll(javacOpts);
-        arguments.addAll(List.of("-source", "21", "-target", "21", "--release", "21", "--"));
+        String release = Integer.toString(buildContext.getConfig().release());
+        arguments.addAll(List.of("-source", release, "-target", release, "--release", release, "--"));
         try {
             if (File.separatorChar == '\\') {
                 TurbineRunner.compile(arguments);
