@@ -18,6 +18,8 @@ class CiWorkflowTest {
         assertFalse(workflow.contains("-pl tests"), "Selecting the aggregator does not select its modules");
         assertTrue(workflow.contains("-f tests/pom.xml package"));
         assertTrue(workflow.contains("-f samples/single-module/pom.xml package"));
+        assertTrue(workflow.contains(
+                "-f samples/quarkus/pom.xml package \"-Dj2cl.plugin.version=9999-SNAPSHOT\""));
         assertTrue(workflow.contains("releases/download/version_"), "The integration reactor includes WASM builds");
         assertTrue(workflow.contains("-Dtest=BuildOutputIntegrationTest \"-Dj2cl.integration=true\""));
         assertTrue(workflow.contains("-Dtest=WatchModeIntegrationTest \"-Dj2cl.integration=true\""));
