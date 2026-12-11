@@ -9,8 +9,9 @@ import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 
 /**
- * The Java release the plugin compiles at: the language level of javac and the J2CL transpiler. Turbine,
- * which does not check syntax against the version, runs at the version of the JDK running Maven.
+ * The Java release the plugin compiles at: the language level of javac and the J2CL transpiler, and the
+ * {@code SourceVersion} annotation processors see. Turbine compiles modules without processors at the version of
+ * the JDK running Maven.
  *
  * <p>Taken, in this order, from the plugin's {@code release} parameter; from the {@code release} of
  * maven-compiler-plugin (its configuration, then that of its {@code default-compile} execution); from the

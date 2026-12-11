@@ -41,6 +41,17 @@ public class TurbineCodeTask extends ByteCodeTask {
         }
     }
 
+    /**
+     * The release Turbine runs at. Turbine does not check syntax against it, so the project's release limits
+     * nothing here: J2CL ({@code --source}) and javac enforce it. Without processors Turbine runs at the JDK's own
+     * version: its headers are then readable at any lower release, and the platform classes it falls back on come
+     * from the JDK itself. With processors it runs at the project's release, the {@code SourceVersion} they see,
+     * because in watch mode javac runs them at that release and both modes must generate the same code.
+     */
+    static int turbineRelease(boolean processors, int projectRelease) {
+        return processors ? projectRelease : Runtime.version().feature();
+    }
+
     private void compileWithTurbine(List<String> sources, Set<String> moduleDependencies,
                                     List<String> annotationProcessorJars,
                                     List<String> annotationProcessorNames,
@@ -64,10 +75,8 @@ public class TurbineCodeTask extends ByteCodeTask {
         arguments.addAll(classpath);
         arguments.add("--javacopts");
         arguments.addAll(javacOpts);
-        // Turbine does not check syntax against the version, so the project's release limits nothing here:
-        // J2CL (--source) and javac enforce it. At the JDK's own version Turbine writes headers that any
-        // lower release reads, and takes the platform classes it falls back on from the JDK itself.
-        String release = Integer.toString(Runtime.version().feature());
+        String release = Integer.toString(
+                turbineRelease(!annotationProcessorNames.isEmpty(), buildContext.getConfig().release()));
         arguments.addAll(List.of("-source", release, "-target", release, "--release", release, "--"));
         try {
             if (File.separatorChar == '\\') {
