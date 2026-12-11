@@ -54,7 +54,7 @@ public interface Config {
         return null;
     }
 
-    /** The Java release that Turbine, javac and the J2CL transpiler compile at. */
+    /** The Java release that javac and the J2CL transpiler compile at. Turbine uses the JDK's own version. */
     default int release() {
         return JavaRelease.DEFAULT;
     }

@@ -64,7 +64,10 @@ public class TurbineCodeTask extends ByteCodeTask {
         arguments.addAll(classpath);
         arguments.add("--javacopts");
         arguments.addAll(javacOpts);
-        String release = Integer.toString(buildContext.getConfig().release());
+        // Turbine does not check syntax against the version, so the project's release limits nothing here:
+        // J2CL (--source) and javac enforce it. At the JDK's own version Turbine writes headers that any
+        // lower release reads, and takes the platform classes it falls back on from the JDK itself.
+        String release = Integer.toString(Runtime.version().feature());
         arguments.addAll(List.of("-source", release, "-target", release, "--release", release, "--"));
         try {
             if (File.separatorChar == '\\') {

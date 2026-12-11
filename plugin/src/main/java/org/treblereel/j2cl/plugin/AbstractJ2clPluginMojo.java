@@ -153,9 +153,10 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
     protected String annotationProcessorMode;
 
     /**
-     * The Java release to compile at, for Turbine, javac and the J2CL transpiler. When not set, the plugin
-     * uses the {@code release} of maven-compiler-plugin or the {@code maven.compiler.release} property, and
-     * otherwise 21. It cannot be newer than the JDK that runs Maven.
+     * The Java release to compile at, for javac and the J2CL transpiler. When not set, the plugin
+     * compiles at the same level as Maven: the {@code release} of maven-compiler-plugin or the
+     * {@code maven.compiler.release} property, then likewise {@code source}, and otherwise 21. It cannot be newer
+     * than the JDK that runs Maven. Turbine always runs at the JDK's own version.
      */
     @Parameter(property = "j2cl.release")
     protected String release;
