@@ -120,13 +120,15 @@ public class ByteCodeTask extends TaskInput {
             }
 
             if (!annotationProcessorNames.isEmpty()) {
+                // Processors load classes of the module's dependencies while they run, and a Turbine header
+                // has no method bodies, so they get the original jars. The jars stay off the classpath:
+                // there the header is the J2CL view of the library, and a second copy of each class would
+                // make the processors see whichever copy comes first.
                 for (Artifact artifact : project.getDependencyArtifacts()) {
                     if ("provided".equals(artifact.getScope()) || "test".equals(artifact.getScope())) continue;
                     if (!buildContext.getArtifactResolver().isInReactor(artifact)
                             && artifact.getFile() != null && artifact.getFile().isFile()) {
-                        String depPath = artifact.getFile().getAbsolutePath();
-                        moduleDependencies.add(depPath);
-                        annotationProcessorJars.add(depPath);
+                        annotationProcessorJars.add(artifact.getFile().getAbsolutePath());
                     }
                 }
             }
