@@ -230,6 +230,15 @@ own Closure run, as earlier versions did.
 
 ## Examples
 
+Complete projects are in [`samples`](samples):
+
+| Sample | Shows |
+|--------|-------|
+| [`single-module`](samples/single-module) | One module, with translations |
+| [`multi-module`](samples/multi-module) | An application and a library module |
+| [`quarkus`](samples/quarkus) | A client, a Quarkus server and the Java code they share. Can be copied as a starting point |
+| [`wasm-jsinterop`](samples/wasm-jsinterop) | WebAssembly output |
+
 ### Minimal Configuration
 
 ```xml

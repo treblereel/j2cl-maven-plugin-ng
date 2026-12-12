@@ -64,6 +64,10 @@ jobs:
     - name: Build localized bundle sample
       run: mvn -B -f samples/single-module/pom.xml package "-Dcheckstyle.skip"
 
+    # Not a module of samples/pom.xml: that would load the Quarkus Maven extension into every build, releases included.
+    - name: Build Quarkus sample
+      run: mvn -B -f samples/quarkus/pom.xml package "-Dj2cl.plugin.version=9999-SNAPSHOT"
+
     - name: Check published JS and WASM in Chrome
       run: mvn -B -pl plugin test -Dtest=BuildOutputIntegrationTest "-Dj2cl.integration=true" "-Dcheckstyle.skip"
 
