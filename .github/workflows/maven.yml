@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [ main, development ]
 
+# Maven Central answers 429 when too many runners download at once. Retry longer than the
+# resolver's default of 3 attempts 5 s apart.
+env:
+  MAVEN_OPTS: >-
+    -Daether.connector.http.retryHandler.count=6
+    -Daether.connector.http.retryHandler.interval=10000
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -22,7 +29,16 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
-        cache: maven
+
+    # Not setup-java's cache: its key is the hash of every pom.xml and it has no fallback, so any POM
+    # change downloaded everything again. Each job also has its own key: with a shared one, the job
+    # that finished first saved only what it needed and the other could not save at all.
+    - name: Cache Maven repository
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: maven-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: maven-build-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Set up Chrome
       uses: browser-actions/setup-chrome@v1
@@ -88,7 +104,14 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
-        cache: maven
+
+    # Its own key: see the build job.
+    - name: Cache Maven repository
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: maven-checkstyle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: maven-checkstyle-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Run checkstyle
       run: mvn -B checkstyle:check
