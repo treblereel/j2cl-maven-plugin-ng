@@ -80,6 +80,7 @@ public class TestReactorDependency extends ReactorDependency {
 
     @Override
     public String key() {
-        return mainDependency.key() + "-test";
+        // Not "~test": that is the key of the same coordinates with the classifier "test".
+        return mainDependency.key() + "@test";
     }
 }
