@@ -64,6 +64,7 @@ import org.openqa.selenium.logging.LogType;
 import org.openqa.selenium.logging.LoggingPreferences;
 import org.openqa.selenium.support.ui.FluentWait;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
+import org.treblereel.j2cl.plugin.config.DefineValues;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
@@ -854,10 +855,11 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
 
         options.setRemoveJ2clAsserts(!checkAssertions);
 
+        Map<String, Object> typedDefines = DefineValues.typed(defines);
         if (checkAssertions) {
-            options.setDefineReplacements(new TreeMap<>(defines));
+            options.setDefineReplacements(typedDefines);
         } else {
-            TreeMap<String, Object> testDefines = new TreeMap<>(defines);
+            TreeMap<String, Object> testDefines = new TreeMap<>(typedDefines);
             testDefines.put("jre.checks.checkLevel", "MINIMAL");
             options.setDefineReplacements(testDefines);
         }
@@ -877,7 +879,7 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
         options.setClosurePass(true);
         options.setDependencyOptions(DependencyOptions.sortOnly());
 
-        XtbResolver.applyTranslations(options, translationsFile, defines, project.getBasedir(), java.util.Collections.emptyList(), new MavenBuildLog(this));
+        XtbResolver.applyTranslations(options, translationsFile, typedDefines, project.getBasedir(), java.util.Collections.emptyList(), new MavenBuildLog(this));
 
         return options;
     }

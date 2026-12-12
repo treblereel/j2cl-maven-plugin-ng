@@ -90,7 +90,8 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
      * no single quotes. If {@code [=&lt;val&gt;]} is omitted, the variable is marked true"
      * <p></p>
      * In this plugin the format is to provided tags for each define key, where the text contents will represent the
-     * value.
+     * value. {@code true} and {@code false} become booleans, integers become numbers, and a value in quotes is the
+     * string inside them; see {@link org.treblereel.j2cl.plugin.config.DefineValues}.
      * <p></p>
      * In the context of J2CL and Java, this can be used to define values for system properties.
      */
