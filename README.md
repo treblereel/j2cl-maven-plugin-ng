@@ -183,6 +183,9 @@ Tasks run in parallel on virtual threads (Java 21+). Each dependency's `.success
 | `defines` | _(empty)_ | Compile-time `@define` variables (key-value pairs) |
 | `translationsFile` | _(none)_ | XTB translation file for internationalization |
 | `annotationProcessorsArgs` | _(empty)_ | Arguments for annotation processors (key-value pairs) |
+| `release` (`j2cl.release`) | see below | Java release the sources are compiled at |
+
+The Java release is the language level of the J2CL transpiler and of javac, and the `SourceVersion` annotation processors see, in `build` and `watch` alike. Turbine, which does not check syntax against the version, compiles modules without processors at the version of the JDK running Maven; its headers are then readable at any lower release. When `release` is not set, the plugin compiles at the same level as Maven: it uses the `release` of `maven-compiler-plugin` or the `maven.compiler.release` property, then likewise `source` or `maven.compiler.source`, and otherwise 21. It cannot be newer than the JDK that runs Maven.
 
 ### Compilation Levels (`compilationLevel`)
 

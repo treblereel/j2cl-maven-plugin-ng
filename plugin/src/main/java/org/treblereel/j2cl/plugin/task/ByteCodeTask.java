@@ -242,7 +242,8 @@ public class ByteCodeTask extends TaskInput {
             Javac javac = new Javac(logger, outputPath().toFile(), sourcePaths,
                     classpath, classOutputDir, bootstrapClasspath,
                     annotationProcessorNames, javacOpts,
-                    processorClasspath.stream().map(File::new).toList());
+                    processorClasspath.stream().map(File::new).toList(),
+                    buildContext.getConfig().release());
 
             if (!javac.compile(sources)) {
                 throw new RuntimeException(

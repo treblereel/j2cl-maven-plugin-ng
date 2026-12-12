@@ -262,7 +262,7 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
                 languageOut, checkAssertions, env,
                 annotationProcessorsArgs, testProcessors,
                 backend, testWasmEntryPoints, wasmJreJsZip
-        );
+        ).release(javaRelease());
 
         try (BuildContext testBuildContext = new BuildContext(
                 project, buildConfig, artifactResolver,

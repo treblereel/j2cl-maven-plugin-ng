@@ -257,7 +257,7 @@ public class WatchJ2clPluginMojo extends AbstractJ2clPluginMojo {
                 annotationProcessorsArgs,
                 List.of(),
                 backend, wasmEntryPoints, wasmJreJsZip
-        );
+        ).release(javaRelease());
 
         BuildContext buildContext = new BuildContext(
                 project, buildConfig, artifactResolver,

@@ -26,6 +26,7 @@ import com.google.j2cl.transpiler.J2clTranspiler;
 import com.google.j2cl.transpiler.J2clTranspilerOptions;
 import com.google.j2cl.transpiler.backend.Backend;
 import com.google.j2cl.transpiler.frontend.Frontend;
+import org.treblereel.j2cl.plugin.config.JavaRelease;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.utils.FileUtils;
 
@@ -36,6 +37,7 @@ public class J2cl {
     private final BuildLog log;
     private final List<String> patchModuleJavacOptions;
     private final List<String> wasmEntryPoints;
+    private int release = JavaRelease.DEFAULT;
 
     private static final Map<String, String> NON_BASE_MODULE_PREFIXES = Map.of(
             "java/sql/", "java.sql",
@@ -72,6 +74,12 @@ public class J2cl {
                 .map(pattern -> pattern.replaceAll("(?<!\\.)\\*", ".*")).toList();
     }
 
+    /** Sets the Java release of the sources, passed to J2CL's javac frontend as {@code --source}. */
+    public J2cl release(int release) {
+        this.release = release;
+        return this;
+    }
+
     private static Path resolveFile(File file) {
         if (Files.exists(file.toPath().resolve("output.jar"))) {
             return file.toPath().resolve("output.jar");
@@ -80,7 +88,8 @@ public class J2cl {
     }
 
     public boolean transpile(List<SourceUtils.FileInfo> sourcesToCompile, List<SourceUtils.FileInfo> nativeSources) {
-        List<String> javacOptions = augmentWithModuleSources(sourcesToCompile);
+        List<String> javacOptions = new ArrayList<>(List.of("--source", Integer.toString(release)));
+        javacOptions.addAll(augmentWithModuleSources(sourcesToCompile));
         Problems problems = new Problems();
         try (OutputUtils.Output output = OutputUtils.initOutputForBazel(jsOutDir.toPath(), problems)) {
             J2clTranspilerOptions options = optionsBuilder

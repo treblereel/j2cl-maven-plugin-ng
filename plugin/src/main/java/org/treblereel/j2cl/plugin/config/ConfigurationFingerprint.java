@@ -21,8 +21,11 @@ public final class ConfigurationFingerprint {
         values.put("stage", type.name());
         values.put("j2cl", Versions.J2CL_VERSION);
         values.put("plugin", Versions.PLUGIN_VERSION);
+        // Turbine headers carry the class file version of the JDK that wrote them; an older JDK cannot read them.
+        values.put("jdk", Runtime.version().feature());
         if (type != OutputTypes.UNZIPPED_DEPENDENCIES && type != OutputTypes.STRIPPED_SOURCES) {
             values.put("backend", config.backend());
+            values.put("release", config.release());
             values.put("classpath", paths(config.getExtraClasspath()));
             values.put("bootstrapClasspath", path(config.getBootstrapClasspath()));
             values.put("processorArguments", new TreeMap<>(config.annotationProcessorsArgs()));
