@@ -207,7 +207,7 @@ The Java release is the language level of the J2CL transpiler and of javac, and 
 | `checkAssertions` | `true` | — | Enable assertion checks |
 | `testTimeout` | `60` | `j2cl.test.timeout` | Test timeout in seconds |
 | `testChunks` | `true` | `j2cl.test.chunks` | Compile all tests in one Closure run (see below); `false` compiles each test class separately |
-| `skipTests` | `false` | `skipTests` | Skip test execution (compilation still runs) |
+| `skipTests` | `false` | `skipTests` | Skip the test goal entirely. Unlike surefire, J2CL does not compile the tests either; javac still does |
 | `skip` | `false` | `maven.test.skip` | Skip the test goal entirely |
 
 #### Test compilation

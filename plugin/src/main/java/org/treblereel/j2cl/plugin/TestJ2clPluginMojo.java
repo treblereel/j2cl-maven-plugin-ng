@@ -100,6 +100,11 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
     @Parameter(defaultValue = "${project.artifactId}/test.js", required = true)
     protected String initialScriptFilename;
 
+    /**
+     * Skips the whole goal, like {@code maven.test.skip}. Unlike surefire, the tests are not compiled either:
+     * here that means transpiling and running Closure on every test, which is most of the goal's time.
+     * javac still compiles them in maven-compiler's {@code testCompile}.
+     */
     @Parameter(property = "skipTests", defaultValue = "false")
     protected boolean skipTests;
 
@@ -152,8 +157,8 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
-        if (skip) {
-            getLog().info("Tests are skipped (maven.test.skip=true)");
+        if (skip || skipTests) {
+            getLog().info("Tests are skipped (" + (skip ? "maven.test.skip" : "skipTests") + "=true)");
             return;
         }
         JavacInternals.openToPlugin();
@@ -346,11 +351,6 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
         }
 
         // --- Phase 3: Test Execution ---
-        if (skipTests) {
-            buildLog.info("Tests compiled but execution skipped (skipTests=true)");
-            return;
-        }
-
         buildLog.info("Phase 3: Running tests...");
         try {
             Path scripts = Paths.get(webappDirectory).resolve(initialScriptFilename).getParent();
