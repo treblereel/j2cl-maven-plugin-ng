@@ -63,7 +63,7 @@ public class ReactorDependency implements Dependency {
 
     @Override
     public String key() {
-        return String.format("%s-%s-%s", project.getGroupId(), project.getArtifactId(), project.getVersion());
+        return Dependency.key(project.getGroupId(), project.getArtifactId(), project.getVersion(), null);
     }
 
     @Override

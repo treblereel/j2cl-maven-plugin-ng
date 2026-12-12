@@ -81,7 +81,7 @@ public class ClosureBundleTask extends TaskInput {
 
         if (jsFiles.isEmpty()) {
             try {
-                Files.createFile(outputPath().resolve(safeFileName() + BUNDLE_JS_EXTENSION));
+                Files.createFile(outputPath().resolve(bundleFileName(dependency)));
             } catch (IOException e) {
                 throw new RuntimeException("Failed to create empty bundle for " + dependency.key(), e);
             }
@@ -135,7 +135,7 @@ public class ClosureBundleTask extends TaskInput {
                     ""
             )).useEval(true);
 
-            Path outputFile = outputPath().resolve(safeFileName() + BUNDLE_JS_EXTENSION);
+            Path outputFile = outputPath().resolve(bundleFileName(dependency));
             try (BufferedWriter bundleOut = new BufferedWriter(
                     new OutputStreamWriter(Files.newOutputStream(outputFile), StandardCharsets.UTF_8))) {
                 for (DependencyInfoAndSource info : sorter.getSortedList()) {
@@ -156,8 +156,12 @@ public class ClosureBundleTask extends TaskInput {
         }
     }
 
-    private String safeFileName() {
-        return dependency.key().replaceAll("[^\\-_a-zA-Z0-9.]", "-");
+    /**
+     * The bundle's file name in the webapp directory, where all bundles sit side by side. Keeps the key's
+     * separators, so bundles of different dependencies never overwrite each other.
+     */
+    public static String bundleFileName(Dependency dependency) {
+        return dependency.key().replaceAll("[^-_~@a-zA-Z0-9.]", "-") + BUNDLE_JS_EXTENSION;
     }
 
     public interface SourceSupplier {
