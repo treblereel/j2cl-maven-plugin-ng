@@ -77,7 +77,10 @@ public class TurbineCodeTask extends ByteCodeTask {
         arguments.addAll(javacOpts);
         String release = Integer.toString(
                 turbineRelease(!annotationProcessorNames.isEmpty(), buildContext.getConfig().release()));
-        arguments.addAll(List.of("-source", release, "-target", release, "--release", release, "--"));
+        // Keep private fields in the header: annotation processors of the modules that depend on this one
+        // read them, e.g. JSON mappers and CDI field injection.
+        arguments.addAll(List.of("-source", release, "-target", release, "--release", release,
+                "-XDturbine.emitPrivateFields", "--"));
         try {
             if (File.separatorChar == '\\') {
                 TurbineRunner.compile(arguments);
