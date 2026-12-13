@@ -67,7 +67,7 @@ public class BuildConfig implements Config {
         this.initialScriptFilename = initialScriptFilename;
         this.webappDirectory = webappDirectory;
         this.compilationLevel = compilationLevel;
-        this.defines = defines;
+        this.defines = DefineValues.typed(defines);
         this.rewritePolyfills = rewritePolyfills;
         this.translationsFile = translationsFile;
         this.enableSourcemaps = enableSourcemaps;
@@ -75,7 +75,7 @@ public class BuildConfig implements Config {
         this.checkAssertions = checkAssertions;
         this.env = env;
         this.annotationProcessorsArgs = new TreeMap<>();
-        defines.forEach((key, value) -> this.annotationProcessorsArgs.put(key, String.valueOf(value)));
+        this.defines.forEach((key, value) -> this.annotationProcessorsArgs.put(key, String.valueOf(value)));
         this.annotationProcessorsArgs.putAll(annotationProcessorsArgs);
         this.extraAnnotationProcessors = extraAnnotationProcessors;
         this.backend = backend;

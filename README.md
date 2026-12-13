@@ -180,7 +180,7 @@ Tasks run in parallel on virtual threads (Java 21+). Each dependency's `.success
 | `checkAssertions` | `false` | Keep `assert` statements in the output JS |
 | `env` | `BROWSER` | Closure Compiler environment (`BROWSER` / `NODEJS`) |
 | `rewritePolyfills` | `false` | Rewrite ES6 library calls to use polyfills |
-| `defines` | _(empty)_ | Compile-time `@define` variables (key-value pairs) |
+| `defines` | _(empty)_ | Compile-time `@define` variables (key-value pairs); see [Define values](#define-values) |
 | `translationsFile` | _(none)_ | XTB translation file for internationalization |
 | `annotationProcessorsArgs` | _(empty)_ | Arguments for annotation processors (key-value pairs) |
 | `release` (`j2cl.release`) | see below | Java release the sources are compiled at |
@@ -291,6 +291,20 @@ Complete projects are in [`samples`](samples):
     </executions>
 </plugin>
 ```
+
+#### Define values
+
+Maven reads every value as text. The plugin gives a value its JS type before passing it to Closure:
+
+| POM value | JS value | Why |
+|-----------|----------|-----|
+| `true`, `false` | boolean | A `"false"` string is truthy, so a `@define {boolean}` would stay on |
+| `42`, `-7` | number | Integers up to 15 digits, without a leading zero or `+` |
+| `1.0`, `007`, `1e3` | string | As a number, J2CL's `System.getProperty` would return `1`, `7` and `1000` |
+| `'42'`, `"true"` | string | Quotes keep a string define a string, as in the Closure `--define` flag |
+| anything else | string | |
+
+`System.getProperty` in Java still returns the text from the POM, without the quotes.
 
 ### Compilation + Tests
 

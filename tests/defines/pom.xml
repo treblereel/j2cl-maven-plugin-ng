@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.treblereel.j2cl.plugin.tests</groupId>
+        <artifactId>j2cl-plugin-tests</artifactId>
+        <version>9999-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>defines</artifactId>
+    <name>Test: Defines</name>
+    <description>POM defines reach goog.define with their JS types</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.google.jsinterop</groupId>
+            <artifactId>jsinterop-annotations</artifactId>
+            <version>2.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.treblereel.j2cl</groupId>
+            <artifactId>junit-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.treblereel.j2cl</groupId>
+            <artifactId>junit-emul</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.treblereel.j2cl</groupId>
+            <artifactId>junit-emul</artifactId>
+            <version>v20260906-1</version>
+            <classifier>sources</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.treblereel.j2cl</groupId>
+            <artifactId>gwttestcase-emul</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.treblereel.j2cl</groupId>
+            <artifactId>junit-runtime</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.treblereel.j2cl.plugin</groupId>
+                <artifactId>j2cl-maven-plugin</artifactId>
+                <version>9999-SNAPSHOT</version>
+                <configuration>
+                    <defines>
+                        <app.debug>false</app.debug>
+                        <app.retries>42</app.retries>
+                        <app.version>1.0</app.version>
+                        <app.label>'42'</app.label>
+                    </defines>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>test-defines-simple</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <compilationLevel>SIMPLE_OPTIMIZATIONS</compilationLevel>
+                            <webappDirectory>${project.build.directory}/${project.build.finalName}-simple</webappDirectory>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>test-defines-advanced</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <compilationLevel>ADVANCED_OPTIMIZATIONS</compilationLevel>
+                            <webappDirectory>${project.build.directory}/${project.build.finalName}-advanced</webappDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
