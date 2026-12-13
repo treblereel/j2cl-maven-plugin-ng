@@ -78,7 +78,7 @@ public class UnzipTaskInput extends TaskInput {
         if (Files.mismatch(target, file) == -1) continue;
         throw new IllegalStateException(String.format(
                 "%s is supplied twice with different content in %s: by %s and by %s",
-                relative, dependency.key(), previous, current));
+                relative.toString().replace('\\', '/'), dependency.key(), previous, current));
       }
       Files.createDirectories(target.getParent());
       Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
