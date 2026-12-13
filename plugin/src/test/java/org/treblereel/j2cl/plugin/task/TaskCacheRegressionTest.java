@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.BuildContext;
+import org.treblereel.j2cl.plugin.context.DependencyGraph;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.Dependency;
 import org.treblereel.j2cl.plugin.model.JarDependency;
@@ -147,6 +148,8 @@ class TaskCacheRegressionTest {
         try (BuildContext context = context()) {
             Runnable build = () -> {
                 TaskInput.clearCache();
+                // A new build collects its dependency graph again, as ReactorCacheInvalidation does.
+                context.setDependencyGraph(DependencyGraph.collect(library));
                 new StripSourcesTask(library, context, LOG).runTask().join();
                 new TaskInput(library, context, LOG) {
                     public OutputTypes getOutputTypes() { return OutputTypes.BYTECODE; }
