@@ -34,6 +34,33 @@ public class TestReactorDependency extends ReactorDependency {
     }
 
     @Override
+    public List<Path> getCompileSourceRoots() {
+        MavenProject project = getMavenProject();
+        List<Path> result = new ArrayList<>();
+        for (String testRoot : project.getTestCompileSourceRoots()) {
+            if (!includeGeneratedSources
+                    && (testRoot.contains("generated-test-sources") || testRoot.contains("generated-sources"))) {
+                continue;
+            }
+            Path path = Paths.get(testRoot);
+            if (Files.exists(path)) {
+                result.add(path);
+            }
+        }
+        return distinct(result);
+    }
+
+    @Override
+    public List<Resource> getModuleResources() {
+        return getMavenProject().getTestResources();
+    }
+
+    @Override
+    public boolean isTestResources() {
+        return true;
+    }
+
+    @Override
     public List<Path> getSourcePaths() {
         MavenProject project = getMavenProject();
         List<Path> result = new ArrayList<>();

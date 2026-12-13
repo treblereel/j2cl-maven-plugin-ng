@@ -117,6 +117,48 @@ public class ReactorDependency implements Dependency {
         return result;
     }
 
+    /** The roots javac would compile, without resource directories. */
+    public List<Path> getCompileSourceRoots() {
+        List<Path> result = new ArrayList<>();
+        Path sources = Paths.get(project.getBuild().getSourceDirectory());
+        if (Files.exists(sources)) {
+            result.add(sources);
+        }
+        if (artifactResolver != null && artifactResolver.isIncludeCompileSourceRoots()) {
+            for (String root : project.getCompileSourceRoots()) {
+                Path path = Paths.get(root);
+                if (Files.exists(path)) {
+                    result.add(path);
+                }
+            }
+        }
+        result.addAll(additionalSourceDirectories);
+        return distinct(result);
+    }
+
+    /** The resources maven-resources-plugin would copy for this module. */
+    public List<Resource> getModuleResources() {
+        return project.getBuild().getResources();
+    }
+
+    /** Whether {@link #getModuleResources()} are processed by the testResources goal. */
+    public boolean isTestResources() {
+        return false;
+    }
+
+    protected static List<Path> distinct(List<Path> paths) {
+        List<Path> result = new ArrayList<>();
+        List<Path> seen = new ArrayList<>();
+        for (Path path : paths) {
+            Path normalized = path.toAbsolutePath().normalize();
+            if (!seen.contains(normalized)) {
+                seen.add(normalized);
+                result.add(path);
+            }
+        }
+        return result;
+    }
+
     public List<Artifact> getResourceArtifacts() {
         return project.getArtifacts().stream()
                 .filter(a -> this instanceof TestReactorDependency || !"test".equals(a.getScope()))
