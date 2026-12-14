@@ -7,6 +7,10 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -24,6 +28,8 @@ import org.treblereel.j2cl.plugin.model.Dependency;
 import org.treblereel.j2cl.plugin.model.JarDependency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TaskCacheRegressionTest {
@@ -82,6 +88,49 @@ class TaskCacheRegressionTest {
             new FinalTask(dependency, context, LOG).runTask().join();
             assertEquals("compiled", Files.readString(published));
             assertEquals(modified, Files.getLastModifiedTime(optimizedPath));
+        }
+    }
+
+    @Test
+    void taskSkippedBecauseAnotherModuleFailedRunsInTheNextBuild() throws Exception {
+        Path jar = directory.resolve("lib.jar");
+        writeJar(jar, "original");
+        JarDependency dependency = dependency(jar);
+        try (BuildContext context = context()) {
+            // Another module failed first: this task is skipped, not run.
+            context.markFailed();
+            CompletableFuture<Path> skipped = new UnzipTaskInput(dependency, context, LOG).runTask();
+            assertTrue(assertThrows(CompletionException.class, skipped::join).getMessage().contains("already failed"));
+
+            // Within the failed build, the skipped result is reused rather than retried.
+            assertSame(skipped, new UnzipTaskInput(dependency, context, LOG).runTask());
+
+            // Watch starts the next build after the other module is fixed; its cache keeps this task.
+            context.resetFailed();
+            Path unzipped = new UnzipTaskInput(dependency, context, LOG).runTask().join();
+            assertTrue(Files.readString(unzipped.resolve("Source.java")).contains("original"));
+        }
+    }
+
+    @Test
+    void failedTaskRunsAgainInTheNextBuild() throws Exception {
+        Path jar = directory.resolve("lib.jar");
+        writeJar(jar, "original");
+        JarDependency dependency = dependency(jar);
+        AtomicInteger runs = new AtomicInteger();
+        try (BuildContext context = context()) {
+            Supplier<TaskInput> task = () -> new TaskInput(dependency, context, LOG) {
+                public OutputTypes getOutputTypes() { return OutputTypes.OPTIMIZED_JS; }
+                public void process() {
+                    if (runs.incrementAndGet() == 1) throw new IllegalStateException("compile error");
+                }
+            };
+            assertThrows(CompletionException.class, () -> task.get().runTask().join());
+            assertTrue(context.hasFailed());
+
+            context.resetFailed();
+            task.get().runTask().join();
+            assertEquals(2, runs.get());
         }
     }
 
