@@ -26,6 +26,11 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>org.treblereel.j2cl.plugin.tests</groupId>
+            <artifactId>annotation-processor-private-fields-outside</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.gwtproject.event</groupId>
             <artifactId>gwt-event</artifactId>
             <version>1.0.0-RC1</version>

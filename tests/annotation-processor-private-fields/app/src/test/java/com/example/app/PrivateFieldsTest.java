@@ -16,4 +16,13 @@ public class PrivateFieldsTest {
     public void jarDependency() {
         Assert.assertEquals("deferredDeltas,firingDepth,map", Listed_Fields.of("org.gwtproject.event.shared.SimpleEventBus"));
     }
+
+    /**
+     * The processor sees the J2CL view of a jar class: its private fields, but not the {@code @GwtIncompatible}
+     * one. With the jar next to its header on the Turbine classpath, the processor got whichever copy came first.
+     */
+    @Test
+    public void jarDependencyWithoutGwtIncompatibleMembers() {
+        Assert.assertEquals("count,name", Listed_Fields.of("com.example.library.Library"));
+    }
 }
