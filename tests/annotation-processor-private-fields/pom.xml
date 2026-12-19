@@ -11,12 +11,14 @@
 
     <artifactId>annotation-processor-private-fields</artifactId>
     <name>Test: Annotation Processor sees Private Fields</name>
-    <description>An annotation processor reads the private fields of classes from another reactor module and from a jar dependency</description>
+    <description>An annotation processor reads the private fields of classes from another reactor module and from jar dependencies, without the members a jar has but J2CL does not</description>
     <packaging>pom</packaging>
 
     <modules>
         <module>processor</module>
         <module>model</module>
+        <!-- Before app: app depends on the jar this module installs, which Maven does not see as a reactor edge. -->
+        <module>library</module>
         <module>app</module>
     </modules>
 

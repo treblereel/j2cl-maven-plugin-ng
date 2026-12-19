@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.treblereel.j2cl.plugin.tests</groupId>
+        <artifactId>annotation-processor-private-fields</artifactId>
+        <version>9999-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>annotation-processor-private-fields-library</artifactId>
+    <name>Test: APT Private Fields - Library</name>
+    <description>
+        A J2CL library that the app gets as a jar, the way it gets crysknife-ui-core. The module is in the reactor,
+        so the plugin would build it from sources; install-file puts its jar into the local repository under a
+        coordinate that is not in the reactor, and the app depends on that one.
+    </description>
+
+    <build>
+        <resources>
+            <!-- A J2CL library ships its sources: the plugin transpiles them. -->
+            <resource>
+                <directory>src/main/java</directory>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>3.1.4</version>
+                <executions>
+                    <execution>
+                        <id>install-as-external-jar</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>install-file</goal>
+                        </goals>
+                        <!-- The name is chosen on purpose. Before the fix of #17 the jar and its Turbine header both
+                             sat on the classpath, a HashSet ordered by the hash codes of the paths, and the processor
+                             got whichever copy came first. With this name the jar comes first here and on the Linux,
+                             macOS and Windows runners, so the app's test fails if the jar is put back. Another name
+                             can put the header first, and the test passes with the bug; TurbinePrivateFieldsTest in
+                             the plugin checks the classpath without depending on paths. -->
+                        <configuration>
+                            <file>${project.build.directory}/${project.build.finalName}.jar</file>
+                            <groupId>${project.groupId}</groupId>
+                            <artifactId>annotation-processor-private-fields-outside</artifactId>
+                            <version>${project.version}</version>
+                            <packaging>jar</packaging>
+                            <generatePom>true</generatePom>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
