@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.treblereel.j2cl.plugin.tests</groupId>
+        <artifactId>annotation-processor-private-fields</artifactId>
+        <version>9999-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>annotation-processor-private-fields-model</artifactId>
+    <name>Test: APT Private Fields - Model</name>
+    <description>A reactor module with private fields, read by the processor of the app module</description>
+</project>

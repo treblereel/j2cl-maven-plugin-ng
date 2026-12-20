@@ -28,6 +28,7 @@ import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
+import org.treblereel.j2cl.plugin.config.JavaRelease;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
@@ -89,7 +90,8 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
      * no single quotes. If {@code [=&lt;val&gt;]} is omitted, the variable is marked true"
      * <p></p>
      * In this plugin the format is to provided tags for each define key, where the text contents will represent the
-     * value.
+     * value. {@code true} and {@code false} become booleans, integers become numbers, and a value in quotes is the
+     * string inside them; see {@link org.treblereel.j2cl.plugin.config.DefineValues}.
      * <p></p>
      * In the context of J2CL and Java, this can be used to define values for system properties.
      */
@@ -150,6 +152,16 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
      */
     @Parameter(defaultValue = "MAVEN")
     protected String annotationProcessorMode;
+
+    /**
+     * The Java release to compile at, for javac and the J2CL transpiler. When not set, the plugin
+     * compiles at the same level as Maven: the {@code release} of maven-compiler-plugin or the
+     * {@code maven.compiler.release} property, then likewise {@code source}, and otherwise 21. It cannot be newer
+     * than the JDK that runs Maven. Turbine compiles modules without annotation processors at the JDK's own
+     * version.
+     */
+    @Parameter(property = "j2cl.release")
+    protected String release;
 
     /**
      * Selects the compilation backend. Supported values:
@@ -331,7 +343,7 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
                 backend,
                 wasmEntryPoints,
                 wasmJreJsZip
-        );
+        ).release(javaRelease());
 
         try (BuildContext buildContext = new BuildContext(
                 project,
@@ -355,6 +367,14 @@ public abstract class AbstractJ2clPluginMojo extends AbstractMojo {
             ReactorCacheInvalidation.invalidate(
                     project, buildContext.getOutputDirectory());
             process(project, buildContext, buildLog);
+        }
+    }
+
+    protected int javaRelease() throws MojoExecutionException {
+        try {
+            return JavaRelease.resolve(release, project, session.getUserProperties());
+        } catch (IllegalArgumentException e) {
+            throw new MojoExecutionException(e.getMessage(), e);
         }
     }
 

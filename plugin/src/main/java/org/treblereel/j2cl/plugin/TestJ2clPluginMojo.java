@@ -64,6 +64,7 @@ import org.openqa.selenium.logging.LogType;
 import org.openqa.selenium.logging.LoggingPreferences;
 import org.openqa.selenium.support.ui.FluentWait;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
+import org.treblereel.j2cl.plugin.config.DefineValues;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
@@ -100,6 +101,11 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
     @Parameter(defaultValue = "${project.artifactId}/test.js", required = true)
     protected String initialScriptFilename;
 
+    /**
+     * Skips the whole goal, like {@code maven.test.skip}. Unlike surefire, the tests are not compiled either:
+     * here that means transpiling and running Closure on every test, which is most of the goal's time.
+     * javac still compiles them in maven-compiler's {@code testCompile}.
+     */
     @Parameter(property = "skipTests", defaultValue = "false")
     protected boolean skipTests;
 
@@ -152,8 +158,8 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
-        if (skip) {
-            getLog().info("Tests are skipped (maven.test.skip=true)");
+        if (skip || skipTests) {
+            getLog().info("Tests are skipped (" + (skip ? "maven.test.skip" : "skipTests") + "=true)");
             return;
         }
         JavacInternals.openToPlugin();
@@ -262,7 +268,7 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
                 languageOut, checkAssertions, env,
                 annotationProcessorsArgs, testProcessors,
                 backend, testWasmEntryPoints, wasmJreJsZip
-        );
+        ).release(javaRelease());
 
         try (BuildContext testBuildContext = new BuildContext(
                 project, buildConfig, artifactResolver,
@@ -346,11 +352,6 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
         }
 
         // --- Phase 3: Test Execution ---
-        if (skipTests) {
-            buildLog.info("Tests compiled but execution skipped (skipTests=true)");
-            return;
-        }
-
         buildLog.info("Phase 3: Running tests...");
         try {
             Path scripts = Paths.get(webappDirectory).resolve(initialScriptFilename).getParent();
@@ -854,10 +855,11 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
 
         options.setRemoveJ2clAsserts(!checkAssertions);
 
+        Map<String, Object> typedDefines = DefineValues.typed(defines);
         if (checkAssertions) {
-            options.setDefineReplacements(new TreeMap<>(defines));
+            options.setDefineReplacements(typedDefines);
         } else {
-            TreeMap<String, Object> testDefines = new TreeMap<>(defines);
+            TreeMap<String, Object> testDefines = new TreeMap<>(typedDefines);
             testDefines.put("jre.checks.checkLevel", "MINIMAL");
             options.setDefineReplacements(testDefines);
         }
@@ -877,7 +879,7 @@ public class TestJ2clPluginMojo extends AbstractJ2clPluginMojo {
         options.setClosurePass(true);
         options.setDependencyOptions(DependencyOptions.sortOnly());
 
-        XtbResolver.applyTranslations(options, translationsFile, defines, project.getBasedir(), java.util.Collections.emptyList(), new MavenBuildLog(this));
+        XtbResolver.applyTranslations(options, translationsFile, typedDefines, project.getBasedir(), java.util.Collections.emptyList(), new MavenBuildLog(this));
 
         return options;
     }

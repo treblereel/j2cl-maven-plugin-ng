@@ -25,6 +25,7 @@ import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.Dependency;
@@ -67,15 +68,26 @@ class TurbineClasspathDirectoryTest {
             public Collection<Dependency> getDependencies() { return List.of(); }
         };
 
-        try (BuildContext context = new BuildContext(project, null, null, null)) {
+        BuildConfig config = new BuildConfig(List.of(), List.of(), null, "app.js", directory.toString(), "SIMPLE",
+                java.util.Map.of(), false, null, false, "ECMASCRIPT_2017", true, "BROWSER", java.util.Map.of())
+                .release(17);
+        try (BuildContext context = new BuildContext(project, config, null, null)) {
             TurbineCodeTask task = new TurbineCodeTask(dependency, context, LOG);
             Path output = Files.createDirectories(task.outputPath());
             task.doCompile(List.of(source.toString()), Set.of(classes.toString()), List.of(classes.toString()),
                     List.of(MarkerProcessor.class.getName()), List.of(), output.resolve("output.jar").toFile());
 
             assertEquals("App", Files.readString(output.resolve("marked.txt")));
+            // Processors see the project's release, as javac shows it to them in watch mode.
+            assertEquals("RELEASE_17", Files.readString(output.resolve("source-version.txt")));
             assertTrue(Files.exists(output.resolve("output.jar")));
         }
+    }
+
+    @Test
+    void modulesWithoutProcessorsRunAtTheJdkVersion() {
+        assertEquals(Runtime.version().feature(), TurbineCodeTask.turbineRelease(false, 17));
+        assertEquals(17, TurbineCodeTask.turbineRelease(true, 17));
     }
 
     @Test
@@ -118,6 +130,12 @@ class TurbineClasspathDirectoryTest {
             try (var writer = processingEnv.getFiler()
                     .createResource(StandardLocation.SOURCE_OUTPUT, "", "marked.txt").openWriter()) {
                 writer.write(marked.toString());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            try (var writer = processingEnv.getFiler()
+                    .createResource(StandardLocation.SOURCE_OUTPUT, "", "source-version.txt").openWriter()) {
+                writer.write(processingEnv.getSourceVersion().name());
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }

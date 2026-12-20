@@ -81,7 +81,7 @@ public class WasmTranspileTask extends TaskInput {
                 outputPath().toFile(),
                 logger,
                 Backend.WASM,
-                wasmEntryPoints);
+                wasmEntryPoints).release(buildContext.getConfig().release());
 
         List<SourceUtils.FileInfo> superJava = allJava.stream()
                 .filter(f -> superSourcePaths.stream().anyMatch(f.getSourcePath()::startsWith))
@@ -105,7 +105,7 @@ public class WasmTranspileTask extends TaskInput {
                     outputPath().toFile(),
                     logger,
                     Backend.WASM,
-                    wasmEntryPoints);
+                    wasmEntryPoints).release(buildContext.getConfig().release());
 
             if (!superJ2cl.transpile(superJava, ImmutableList.of())) {
                 throw new RuntimeException("J2CL WASM super-source transpilation failed for " + dependency.key());

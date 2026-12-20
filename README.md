@@ -180,9 +180,12 @@ Tasks run in parallel on virtual threads (Java 21+). Each dependency's `.success
 | `checkAssertions` | `false` | Keep `assert` statements in the output JS |
 | `env` | `BROWSER` | Closure Compiler environment (`BROWSER` / `NODEJS`) |
 | `rewritePolyfills` | `false` | Rewrite ES6 library calls to use polyfills |
-| `defines` | _(empty)_ | Compile-time `@define` variables (key-value pairs) |
+| `defines` | _(empty)_ | Compile-time `@define` variables (key-value pairs); see [Define values](#define-values) |
 | `translationsFile` | _(none)_ | XTB translation file for internationalization |
 | `annotationProcessorsArgs` | _(empty)_ | Arguments for annotation processors (key-value pairs) |
+| `release` (`j2cl.release`) | see below | Java release the sources are compiled at |
+
+The Java release is the language level of the J2CL transpiler and of javac, and the `SourceVersion` annotation processors see, in `build` and `watch` alike. Turbine, which does not check syntax against the version, compiles modules without processors at the version of the JDK running Maven; its headers are then readable at any lower release. When `release` is not set, the plugin compiles at the same level as Maven: it uses the `release` of `maven-compiler-plugin` or the `maven.compiler.release` property, then likewise `source` or `maven.compiler.source`, and otherwise 21. It cannot be newer than the JDK that runs Maven.
 
 ### Compilation Levels (`compilationLevel`)
 
@@ -204,7 +207,7 @@ Tasks run in parallel on virtual threads (Java 21+). Each dependency's `.success
 | `checkAssertions` | `true` | — | Enable assertion checks |
 | `testTimeout` | `60` | `j2cl.test.timeout` | Test timeout in seconds |
 | `testChunks` | `true` | `j2cl.test.chunks` | Compile all tests in one Closure run (see below); `false` compiles each test class separately |
-| `skipTests` | `false` | `skipTests` | Skip test execution (compilation still runs) |
+| `skipTests` | `false` | `skipTests` | Skip the test goal entirely. Unlike surefire, J2CL does not compile the tests either; javac still does |
 | `skip` | `false` | `maven.test.skip` | Skip the test goal entirely |
 
 #### Test compilation
@@ -229,6 +232,15 @@ own Closure run, as earlier versions did.
 ---
 
 ## Examples
+
+Complete projects are in [`samples`](samples):
+
+| Sample | Shows |
+|--------|-------|
+| [`single-module`](samples/single-module) | One module, with translations |
+| [`multi-module`](samples/multi-module) | An application and a library module |
+| [`quarkus`](samples/quarkus) | A client, a Quarkus server and the Java code they share. Can be copied as a starting point |
+| [`wasm-jsinterop`](samples/wasm-jsinterop) | WebAssembly output |
 
 ### Minimal Configuration
 
@@ -279,6 +291,20 @@ own Closure run, as earlier versions did.
     </executions>
 </plugin>
 ```
+
+#### Define values
+
+Maven reads every value as text. The plugin gives a value its JS type before passing it to Closure:
+
+| POM value | JS value | Why |
+|-----------|----------|-----|
+| `true`, `false` | boolean | A `"false"` string is truthy, so a `@define {boolean}` would stay on |
+| `42`, `-7` | number | Integers up to 15 digits, without a leading zero or `+` |
+| `1.0`, `007`, `1e3` | string | As a number, J2CL's `System.getProperty` would return `1`, `7` and `1000` |
+| `'42'`, `"true"` | string | Quotes keep a string define a string, as in the Closure `--define` flag |
+| anything else | string | |
+
+`System.getProperty` in Java still returns the text from the POM, without the quotes.
 
 ### Compilation + Tests
 

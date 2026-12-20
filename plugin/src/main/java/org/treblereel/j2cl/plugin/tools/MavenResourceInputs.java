@@ -41,16 +41,29 @@ public final class MavenResourceInputs {
         try {
             deleteDirectoryRecursive(output);
             Files.createDirectories(output);
-            copy(project, false, session, output);
-            if (tests) copy(project, true, session, output);
+            copyResources(project, project.getResources(), false, session, output);
+            if (tests) copyResources(project, project.getTestResources(), true, session, output);
         } catch (IOException | MavenFilteringException e) {
             throw new IllegalStateException("Unable to prepare APT resources for " + project.getId(), e);
         }
     }
 
-    private static void copy(MavenProject project, boolean tests, MavenSession session, Path output)
-            throws MavenFilteringException {
-        List<Resource> resources = tests ? project.getTestResources() : project.getResources();
+    /**
+     * Copies resources the way maven-resources-plugin would: with filtering, includes and excludes, and targetPath.
+     * {@code tests} selects the configuration of the testResources goal.
+     */
+    public static void copy(MavenProject project, List<Resource> resources, boolean tests, MavenSession session,
+                            Path output) {
+        try {
+            Files.createDirectories(output);
+            copyResources(project, resources, tests, session, output);
+        } catch (IOException | MavenFilteringException e) {
+            throw new IllegalStateException("Unable to copy resources of " + project.getId(), e);
+        }
+    }
+
+    private static void copyResources(MavenProject project, List<Resource> resources, boolean tests,
+                                      MavenSession session, Path output) throws MavenFilteringException {
         if (resources.isEmpty()) return;
         Xpp3Dom config = configuration(project, tests);
         String encoding = value(config, "encoding", project.getProperties().getProperty("project.build.sourceEncoding"), project, session);
@@ -109,8 +122,9 @@ public final class MavenResourceInputs {
 
     public static String fingerprint(MavenProject project, boolean tests, MavenSession session) {
         Map<String, Object> settings = new TreeMap<>();
-        // Rebuild old bytecode trees that mixed resource inputs with generated sources.
-        settings.put("format", 2);
+        // 2: rebuild old bytecode trees that mixed resource inputs with generated sources.
+        // 3: rebuild unzipped trees that held unfiltered resources.
+        settings.put("format", 3);
         settings.put("main", project.getResources());
         settings.put("mainConfiguration", configuration(project, false).toString());
         if (tests) {

@@ -15,6 +15,7 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.StandardLocation;
 import javax.tools.ToolProvider;
 
+import org.treblereel.j2cl.plugin.config.JavaRelease;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 
 public class Javac {
@@ -35,6 +36,14 @@ public class Javac {
     public Javac(BuildLog log, File generatedSourcesDir, List<File> sourcePaths,
                  List<File> classpath, File classOutputDir, File bootstrapClasspath,
                  List<String> processorNames, List<String> javacOpts, List<File> processorPath) throws IOException {
+        this(log, generatedSourcesDir, sourcePaths, classpath, classOutputDir, bootstrapClasspath,
+                processorNames, javacOpts, processorPath, JavaRelease.DEFAULT);
+    }
+
+    public Javac(BuildLog log, File generatedSourcesDir, List<File> sourcePaths,
+                 List<File> classpath, File classOutputDir, File bootstrapClasspath,
+                 List<String> processorNames, List<String> javacOpts, List<File> processorPath,
+                 int release) throws IOException {
         this.log = log;
 
         javacOptions = new ArrayList<>();
@@ -42,7 +51,7 @@ public class Javac {
         javacOptions.add("utf8");
         javacOptions.add("-implicit:none");
         javacOptions.add("--release");
-        javacOptions.add("21");
+        javacOptions.add(Integer.toString(release));
 
         if (generatedSourcesDir == null || processorNames.isEmpty()) {
             javacOptions.add("-proc:none");

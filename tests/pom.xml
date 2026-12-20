@@ -22,11 +22,13 @@
         <module>multiple-test-packages</module>
         <module>java17-features</module>
         <module>java-assertions</module>
+        <module>defines</module>
         <module>top-level-source-file</module>
         <module>translation</module>
         <module>static-resources</module>
         <module>annotation-processor-in-reactor</module>
         <module>annotation-processor-in-reactor-args</module>
+        <module>annotation-processor-private-fields</module>
         <module>ignore-maven-reactor-sources</module>
         <module>dependency-replacements</module>
         <module>elemental2-project</module>

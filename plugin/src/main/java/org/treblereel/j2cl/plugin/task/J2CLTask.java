@@ -77,7 +77,7 @@ public class J2CLTask extends TaskInput {
         J2cl j2cl = new J2cl(moduleDependencies,
                 bootstrapClasspath,
                 outputPath().toFile(),
-                logger);
+                logger).release(buildContext.getConfig().release());
 
         if (!j2cl.transpile(regularJava, regularNative)) {
             throw new RuntimeException("J2CL transpilation failed");
@@ -100,7 +100,7 @@ public class J2CLTask extends TaskInput {
             J2cl superJ2cl = new J2cl(superClasspath,
                     bootstrapClasspath,
                     outputPath().toFile(),
-                    logger);
+                    logger).release(buildContext.getConfig().release());
 
             if (!superJ2cl.transpile(superJava, superNative)) {
                 throw new RuntimeException("J2CL super-source transpilation failed");

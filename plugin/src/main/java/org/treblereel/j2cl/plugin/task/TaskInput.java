@@ -51,7 +51,11 @@ public abstract class TaskInput {
     public abstract OutputTypes getOutputTypes();
 
     public CompletableFuture<Path> runTask() {
-        return tasks.computeIfAbsent(key(), k -> resolve());
+        // A failed task is reused only while its build is still failing, so one error is not retried by every
+        // consumer. The next build runs it again: watch evicts only modules whose sources changed, and a module
+        // skipped because another one failed has not changed.
+        return tasks.compute(key(), (k, cached) ->
+                cached == null || (cached.isCompletedExceptionally() && !buildContext.hasFailed()) ? resolve() : cached);
     }
 
     private CompletableFuture<Path> resolve() {

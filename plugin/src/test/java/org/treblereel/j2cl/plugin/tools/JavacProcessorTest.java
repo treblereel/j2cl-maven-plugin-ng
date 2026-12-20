@@ -45,6 +45,20 @@ class JavacProcessorTest {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {17, 21})
+    void compilesAtTheGivenRelease(int release) throws Exception {
+        // A pattern in a switch is final in Java 21; release 17 rejects it.
+        Path source = Files.writeString(directory.resolve("App.java"),
+                "class App { String f(Object o) { return switch (o) { case Integer i -> \"int\"; default -> \"other\"; }; } }");
+        Path classes = Files.createDirectory(directory.resolve("classes"));
+        BuildLog log = (BuildLog) Proxy.newProxyInstance(BuildLog.class.getClassLoader(),
+                new Class<?>[]{BuildLog.class}, (proxy, method, args) -> null);
+        Javac javac = new Javac(log, null, List.of(directory.toFile()), List.of(), classes.toFile(), null,
+                List.of(), List.of(), List.of(), release);
+        assertEquals(release >= 21, javac.compile(List.of(source.toString())));
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void releasesProcessorAndClasspathJarsAfterSuccessAndFailure(boolean failure) throws Exception {
         Path library = Files.writeString(directory.resolve("Library.java"), "public class Library {}");
