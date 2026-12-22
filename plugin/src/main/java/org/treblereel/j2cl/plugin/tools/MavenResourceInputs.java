@@ -1,12 +1,15 @@
 package org.treblereel.j2cl.plugin.tools;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.TreeMap;
 
 import com.google.gson.Gson;
@@ -20,6 +23,7 @@ import org.apache.maven.shared.filtering.DefaultMavenFileFilter;
 import org.apache.maven.shared.filtering.DefaultMavenResourcesFiltering;
 import org.apache.maven.shared.filtering.MavenFilteringException;
 import org.apache.maven.shared.filtering.MavenResourcesExecution;
+import org.codehaus.plexus.util.DirectoryScanner;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.codehaus.plexus.util.xml.Xpp3DomUtils;
 import org.sonatype.plexus.build.incremental.DefaultBuildContext;
@@ -132,10 +136,81 @@ public final class MavenResourceInputs {
         settings.put("project", List.of(project.getId(), String.valueOf(project.getName()),
                 String.valueOf(project.getDescription()), String.valueOf(project.getBasedir())));
         if (session != null) {
-            settings.put("userProperties", new TreeMap<>(session.getUserProperties()));
-            settings.put("systemProperties", new TreeMap<>(session.getSystemProperties()));
+            String references = filteredText(project, tests, session);
+            settings.put("userProperties", referenced(session.getUserProperties(), references));
+            settings.put("systemProperties", referenced(session.getSystemProperties(), references));
         }
         return new Gson().toJson(settings);
+    }
+
+    /**
+     * The session properties that filtering could substitute into a resource: those whose name appears in a filtered
+     * resource, in its file name, in a filter file, in a project property, or in the value of another property already
+     * kept. The session's other properties (environment variables, JVM details such as java.vm.compressedOopsMode)
+     * can't change a resource, and many of them differ from one Maven run or terminal to the next.
+     */
+    private static Map<String, String> referenced(Properties properties, String references) {
+        Map<String, String> result = new TreeMap<>();
+        if (references.isEmpty()) {
+            return result;
+        }
+        StringBuilder text = new StringBuilder(references);
+        boolean added = true;
+        while (added) {
+            added = false;
+            for (String name : properties.stringPropertyNames()) {
+                if (!result.containsKey(name) && text.indexOf(name) >= 0) {
+                    String value = properties.getProperty(name);
+                    result.put(name, value);
+                    text.append('\n').append(value);
+                    added = true;
+                }
+            }
+        }
+        return result;
+    }
+
+    /** The text filtering reads property references from; empty when no resource is filtered. */
+    private static String filteredText(MavenProject project, boolean tests, MavenSession session) {
+        StringBuilder text = new StringBuilder();
+        List<Resource> resources = new ArrayList<>(project.getResources());
+        if (tests) resources.addAll(project.getTestResources());
+        for (Resource resource : resources) {
+            if (!resource.isFiltering() || resource.getDirectory() == null) continue;
+            // Resolved as copy() resolves it, through setResourcesBaseDirectory.
+            Path directory = project.getBasedir().toPath().resolve(resource.getDirectory());
+            if (!Files.isDirectory(directory)) continue;
+            DirectoryScanner scanner = new DirectoryScanner();
+            scanner.setBasedir(directory.toFile());
+            if (!resource.getIncludes().isEmpty()) scanner.setIncludes(resource.getIncludes().toArray(String[]::new));
+            if (!resource.getExcludes().isEmpty()) scanner.setExcludes(resource.getExcludes().toArray(String[]::new));
+            scanner.scan();
+            for (String file : scanner.getIncludedFiles()) {
+                text.append(file).append('\n');
+                read(directory.resolve(file), text);
+            }
+        }
+        if (text.isEmpty()) {
+            return "";
+        }
+        for (Path filter : filterPaths(project, tests, session)) {
+            read(filter, text);
+        }
+        // Settings such as encoding, escapeString and delimiters are evaluated against the session too.
+        text.append('\n').append(configuration(project, false));
+        if (tests) text.append('\n').append(configuration(project, true));
+        project.getProperties().forEach((name, value) -> text.append('\n').append(value));
+        return text.toString();
+    }
+
+    private static void read(Path file, StringBuilder text) {
+        if (!Files.isRegularFile(file)) return;
+        try {
+            // ISO-8859-1 maps every byte to a character, so any encoding's ASCII property names still match.
+            text.append(Files.readString(file, StandardCharsets.ISO_8859_1)).append('\n');
+        } catch (IOException e) {
+            throw new UncheckedIOException("Unable to read resource " + file, e);
+        }
     }
 
     private static boolean flag(Xpp3Dom config, String name, boolean fallback, MavenProject project, MavenSession session) {
