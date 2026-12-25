@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
+import org.treblereel.j2cl.plugin.context.DependencyGraph;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.ReactorDependency;
@@ -70,10 +71,10 @@ class AnnotationProcessorModeTest {
                             .resolve(OutputTypes.UNZIPPED_DEPENDENCIES.getName()).resolve("Generated.java")));
                 }
             }
-            assertTrue(ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()).isEmpty());
+            assertTrue(ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()).isEmpty());
             Files.writeString(generated.resolve("Generated.java"), "class Generated { int changed; }");
             assertEquals(ignore ? Set.of(root.key(), child.key(), transitive.key()) : Set.of(),
-                    ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()));
+                    ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()));
         } finally {
             TaskInput.clearCache();
         }
@@ -96,14 +97,14 @@ class AnnotationProcessorModeTest {
             Files.createDirectories(generated);
             Path source = Files.writeString(generated.resolve("Generated.java"), "class Generated {}");
             assertEquals(Set.of(root.key(), child.key()),
-                    ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()));
+                    ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()));
             for (ReactorDependency dep : List.of(root, child)) {
                 new StripSourcesTask(dep, context, LOG).runTask().join();
             }
             Files.delete(source);
             Files.delete(generated);
             assertEquals(Set.of(root.key(), child.key()),
-                    ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()));
+                    ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()));
         } finally {
             TaskInput.clearCache();
         }

@@ -1,11 +1,9 @@
 package org.treblereel.j2cl.plugin.context;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -16,8 +14,6 @@ import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
 import org.apache.maven.project.MavenProject;
 import org.treblereel.j2cl.plugin.config.Config;
 import org.treblereel.j2cl.plugin.config.ConfigurationFingerprint;
-import org.treblereel.j2cl.plugin.model.Dependency;
-import org.treblereel.j2cl.plugin.model.JarDependency;
 import org.treblereel.j2cl.plugin.task.OutputTypes;
 import org.treblereel.j2cl.plugin.tools.APTProcessors;
 import org.treblereel.j2cl.plugin.tools.AptPath;
@@ -38,43 +34,15 @@ public class BuildContext implements AutoCloseable {
             config, key, compilerConfiguration()));
   }
 
-  private final Map<String, String> jarHashes = new ConcurrentHashMap<>();
+  // Replaced before each watch rebuild starts its tasks; the fingerprints themselves never change.
+  private volatile DependencyFingerprints dependencyFingerprints = DependencyFingerprints.NONE;
 
-  /**
-   * A dependency's content hash. A jar's is computed once per version of its file (path, size, modification time):
-   * every stage of every dependency that compiles against it asks for it.
-   */
-  public String dependencyHash(Dependency dependency) {
-    if (dependency instanceof JarDependency jar && jar.bytecodeJar() != null) {
-      File file = jar.bytecodeJar();
-      String version = file.getAbsolutePath() + '\n' + file.length() + '\n' + file.lastModified();
-      return jarHashes.computeIfAbsent(version, key -> jar.getHash());
-    }
-    return dependency.getHash();
+  public DependencyFingerprints dependencyFingerprints() {
+    return dependencyFingerprints;
   }
 
-  private volatile DependencyGraph dependencyGraph;
-
-  /** The dependency graph of the build about to run; set by {@link ReactorCacheInvalidation} before each build. */
-  public void setDependencyGraph(DependencyGraph dependencyGraph) {
-    this.dependencyGraph = dependencyGraph;
-  }
-
-  /**
-   * The jars a dependency compiles against, directly or transitively, by key, with the hash of each one's contents:
-   * read from the build's dependency graph and computed once per dependency per build.
-   */
-  public SortedMap<String, String> dependencyFingerprint(Dependency dependency) {
-    DependencyGraph graph = dependencyGraph;
-    if (graph == null) {
-      synchronized (this) {
-        if (dependencyGraph == null) {
-          dependencyGraph = DependencyGraph.collect(dependency);
-        }
-        graph = dependencyGraph;
-      }
-    }
-    return graph.jarFingerprint(dependency, this::dependencyHash);
+  void setDependencyFingerprints(DependencyFingerprints dependencyFingerprints) {
+    this.dependencyFingerprints = dependencyFingerprints;
   }
 
   private String compilerConfiguration() {

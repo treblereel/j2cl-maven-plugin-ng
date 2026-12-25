@@ -4,13 +4,13 @@ import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.BuildContext;
-import org.treblereel.j2cl.plugin.context.DependencyGraph;
+import org.treblereel.j2cl.plugin.context.BuildPreparation;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.Dependency;
 import org.treblereel.j2cl.plugin.model.JarDependency;
@@ -139,32 +139,36 @@ class TaskCacheRegressionTest {
     @Test
     void rebuildsCompiledStagesWhenADependencyChangesButKeepsPreparedSources() throws Exception {
         Path libraryJar = directory.resolve("lib.jar");
-        Path dependencyJar = directory.resolve("dep.jar");
+        Path originalJar = directory.resolve("original.jar");
+        Path changedJar = directory.resolve("changed.jar");
         writeJar(libraryJar, "library");
-        writeJar(dependencyJar, "original");
-        JarDependency dependency = dependency(dependencyJar, "dep", List.of());
-        JarDependency library = dependency(libraryJar, "library", List.of(dependency));
+        writeJar(originalJar, "original");
+        writeJar(changedJar, "changed");
+        JarDependency original = dependency(originalJar, "original", List.of());
+        JarDependency changed = dependency(changedJar, "changed", List.of());
         AtomicInteger compiled = new AtomicInteger();
         try (BuildContext context = context()) {
-            Runnable build = () -> {
+            Consumer<JarDependency> build = dependency -> {
+                JarDependency library = dependency(libraryJar, "library", List.of(dependency));
                 TaskInput.clearCache();
-                // A new build collects its dependency graph again, as ReactorCacheInvalidation does.
-                context.setDependencyGraph(DependencyGraph.collect(library));
+                BuildPreparation.prepare(library, context);
+                new StripSourcesTask(dependency, context, LOG).runTask().join();
                 new StripSourcesTask(library, context, LOG).runTask().join();
                 new TaskInput(library, context, LOG) {
                     public OutputTypes getOutputTypes() { return OutputTypes.BYTECODE; }
                     public void process() { compiled.incrementAndGet(); }
                 }.runTask().join();
             };
-            build.run();
-            Path stripped = directory.resolve("j2cl-plugin-cache/test-library-1-SNAPSHOT/stripped_sources/Source.java");
+            // Both dependencies are cached, so nothing but the library's own marker can tell them apart.
+            new StripSourcesTask(changed, context, LOG).runTask().join();
+            build.accept(original);
+            Path stripped = directory.resolve("j2cl-plugin-cache")
+                    .resolve(dependency(libraryJar).key()).resolve("stripped_sources/Source.java");
             var strippedModified = Files.getLastModifiedTime(stripped);
-            build.run();
+            build.accept(original);
             assertEquals(1, compiled.get());
 
-            writeJar(dependencyJar, "changed");
-            Files.setLastModifiedTime(dependencyJar, FileTime.fromMillis(Files.getLastModifiedTime(dependencyJar).toMillis() + 2000));
-            build.run();
+            build.accept(changed);
             assertEquals(2, compiled.get());
             assertEquals(strippedModified, Files.getLastModifiedTime(stripped));
         }
