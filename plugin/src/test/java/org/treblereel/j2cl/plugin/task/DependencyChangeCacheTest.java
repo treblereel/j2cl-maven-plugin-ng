@@ -120,6 +120,7 @@ class DependencyChangeCacheTest {
 
     @Test
     void recompilesOnTheNextRebuildInTheSameContext() throws IOException {
+        // As in watch: the tasks of the first build stay in memory, and those of unchanged modules are reused.
         try (BuildContext context = context()) {
             build(app(library(jar("b", "1", "b1"), jar("c", "1", "c1"))), context);
 
@@ -230,13 +231,13 @@ class DependencyChangeCacheTest {
 
     /** Runs a source stage and a compiled stage of every module, dependencies first; returns those not cached. */
     private List<String> build(ReactorDependency root) throws IOException {
+        TaskInput.clearCache();
         try (BuildContext context = context()) {
             return build(root, context);
         }
     }
 
     private List<String> build(ReactorDependency root, BuildContext context) {
-        TaskInput.clearCache();
         BuildPreparation.prepare(root, context);
         List<Dependency> modules = new ArrayList<>(DependencyGraph.collect(root).modules());
         java.util.Collections.reverse(modules);
