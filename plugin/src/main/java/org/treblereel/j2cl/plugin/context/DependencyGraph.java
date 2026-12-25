@@ -53,17 +53,23 @@ public final class DependencyGraph {
 
     /** The modules the given one depends on, directly or transitively. */
     public List<Dependency> dependenciesOf(String key) {
-        return reachable(key, dependencies).stream().map(modules::get).toList();
+        return reachable(List.of(key), dependencies).stream().map(modules::get).toList();
     }
 
-    /** The keys of the modules that depend on the given one, directly or transitively. */
-    public Set<String> consumersOf(String key) {
-        return reachable(key, consumers);
+    /** The keys of the modules the given one depends on directly. */
+    public Set<String> directDependenciesOf(String key) {
+        return dependencies.getOrDefault(key, Set.of());
     }
 
-    private static Set<String> reachable(String start, Map<String, Set<String>> edges) {
+    /** The keys of the modules that depend on any of the given ones, directly or transitively. */
+    public Set<String> consumersOf(Collection<String> keys) {
+        return reachable(keys, consumers);
+    }
+
+    private static Set<String> reachable(Collection<String> start, Map<String, Set<String>> edges) {
         Set<String> result = new LinkedHashSet<>();
-        Deque<String> queue = new ArrayDeque<>(edges.getOrDefault(start, Set.of()));
+        Deque<String> queue = new ArrayDeque<>();
+        start.forEach(key -> queue.addAll(edges.getOrDefault(key, Set.of())));
         while (!queue.isEmpty()) {
             String key = queue.poll();
             if (result.add(key)) {

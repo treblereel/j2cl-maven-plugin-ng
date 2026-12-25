@@ -2,12 +2,16 @@ package org.treblereel.j2cl.plugin.task;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletionException;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.apache.maven.artifact.DefaultArtifact;
 import org.apache.maven.artifact.handler.DefaultArtifactHandler;
@@ -26,6 +30,8 @@ import org.treblereel.j2cl.plugin.model.JarDependency;
 import org.treblereel.j2cl.plugin.model.ReactorDependency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** An unchanged library must be recompiled when the jars it compiles against change between two builds. */
 class DependencyChangeCacheTest {
@@ -77,6 +83,23 @@ class DependencyChangeCacheTest {
     }
 
     @Test
+    void recompilesWhenACachedDependencyIsAddedBack() throws IOException {
+        build(app(library(jar("b", "1", "b1"), jar("c", "1", "c1"))));
+        build(app(library(jar("b", "1", "b1"))));
+
+        assertEquals(List.of("library:BYTECODE", "app:BYTECODE"),
+                build(app(library(jar("b", "1", "b1"), jar("c", "1", "c1")))));
+    }
+
+    @Test
+    void keepsABranchThatDoesNotSeeTheChange() throws IOException {
+        build(app(library(jar("b", "1", "b1"), jar("c", "1", "c1")), jar("other", "1", "other", jar("d", "1", "d1"))));
+
+        assertEquals(List.of("library:BYTECODE", "app:BYTECODE"),
+                build(app(library(jar("b", "1", "b1")), jar("other", "1", "other", jar("d", "1", "d1")))));
+    }
+
+    @Test
     void recompilesWhenASnapshotChanges() throws IOException {
         build(app(library(jar("s", "1-SNAPSHOT", "abc"))));
 
@@ -102,6 +125,60 @@ class DependencyChangeCacheTest {
             assertEquals(List.of("library:BYTECODE", "app:BYTECODE"),
                     build(app(library(jar("b", "1", "b1"))), context));
         }
+    }
+
+    @Test
+    void checksLibraryClasspathEvenWhenTheRootStillSeesTheSameJars() throws IOException {
+        try (BuildContext context = context()) {
+            JarDependency c = sourceJar("C", "");
+            compileRoot(context, sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;", c), c));
+
+            // The root still sees Lib and C. Only Lib has lost access to C.
+            TaskInput.clearCache();
+            JarDependency root = sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;"), c);
+            assertMissingType(context, root);
+        }
+    }
+
+    @Test
+    void checksLibraryClasspathWhenOnlyTheRootTaskWasEvicted() throws IOException {
+        try (BuildContext context = context()) {
+            context.setWatchMode(true);
+            JarDependency c = sourceJar("C", "");
+            JarDependency root = sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;", c));
+            compileRoot(context, root);
+
+            // Simulate selective eviction between rebuilds. Lib's completed future remains in memory.
+            TaskInput.clearCacheForDependency(root.key());
+            Files.delete(context.getOutputDirectory().resolve(root.key()).resolve(".success"));
+            assertMissingType(context, sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;")));
+        }
+    }
+
+    private void assertMissingType(BuildContext context, JarDependency root) {
+        var failure = assertThrows(CompletionException.class, () -> compileRoot(context, root));
+        Throwable cause = failure;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        assertTrue(cause.getMessage().contains("Lib.java"), cause::toString);
+    }
+
+    private void compileRoot(BuildContext context, JarDependency root) {
+        BuildPreparation.prepare(root, context);
+        TaskInputFactory.create(root, context, OutputTypes.BYTECODE, LOG).runTask().join();
+    }
+
+    private JarDependency sourceJar(String name, String members, Dependency... dependencies) throws IOException {
+        Path file = directory.resolve(name + ".jar");
+        if (Files.notExists(file)) {
+            try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+                zip.putNextEntry(new ZipEntry("test/" + name + ".java"));
+                zip.write(("package test; public class " + name + " { " + members + " }").getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        return jarDependency(name, "1", file, dependencies);
     }
 
     /** Runs a source stage and a compiled stage of every module, dependencies first; returns those not cached. */
@@ -135,6 +212,10 @@ class DependencyChangeCacheTest {
     private JarDependency jar(String id, String version, String content, Dependency... dependencies)
             throws IOException {
         Path file = Files.writeString(directory.resolve(id + "-" + version + ".jar"), content);
+        return jarDependency(id, version, file, dependencies);
+    }
+
+    private JarDependency jarDependency(String id, String version, Path file, Dependency... dependencies) {
         var artifact = new DefaultArtifact("test", id, version, "compile", "jar", null,
                 new DefaultArtifactHandler("jar"));
         artifact.setFile(file.toFile());
