@@ -34,6 +34,17 @@ public class BuildContext implements AutoCloseable {
             config, key, compilerConfiguration()));
   }
 
+  // Replaced before each watch rebuild starts its tasks; the fingerprints themselves never change.
+  private volatile DependencyFingerprints dependencyFingerprints = DependencyFingerprints.NONE;
+
+  public DependencyFingerprints dependencyFingerprints() {
+    return dependencyFingerprints;
+  }
+
+  void setDependencyFingerprints(DependencyFingerprints dependencyFingerprints) {
+    this.dependencyFingerprints = dependencyFingerprints;
+  }
+
   private String compilerConfiguration() {
     Map<String, String> settings = new TreeMap<>();
     settings.put("ignoreMavenAnnotationProcessors", Boolean.toString(ignoreMavenAnnotationProcessors));

@@ -223,7 +223,7 @@ public abstract class TaskInput {
                 status.setConfigurationHashes(new java.util.EnumMap<>(OutputTypes.class));
             }
             status.getOutputTypes().add(getOutputTypes());
-            status.getConfigurationHashes().put(getOutputTypes(), buildContext.configurationHash(getOutputTypes()));
+            status.getConfigurationHashes().put(getOutputTypes(), stageHash());
             writeStatus(status);
             Files.deleteIfExists(getOutputDirectory().resolve(".failed"));
         } catch (IOException e) {
@@ -270,14 +270,22 @@ public abstract class TaskInput {
         try {
             BuildStatus status = readStatus();
             if (status == null || !status.getOutputTypes().contains(getOutputTypes())
-                    || !buildContext.configurationHash(getOutputTypes())
-                            .equals(status.getConfigurationHashes().get(getOutputTypes()))) {
+                    || !stageHash().equals(status.getConfigurationHashes().get(getOutputTypes()))) {
                 return false;
             }
             return java.util.Objects.equals(status.getHash(), dependency.getHash());
         } catch (IOException e) {
             throw new RuntimeException("Unable to read success marker for " + key(), e);
         }
+    }
+
+    /** What this stage's result depends on besides the module itself: the configuration and, if compiled, the classpath. */
+    private String stageHash() {
+        String configuration = buildContext.configurationHash(getOutputTypes());
+        if (getOutputTypes() == OutputTypes.UNZIPPED_DEPENDENCIES || getOutputTypes() == OutputTypes.STRIPPED_SOURCES) {
+            return configuration;
+        }
+        return configuration + buildContext.dependencyFingerprints().of(dependency);
     }
 
     protected List<Dependency> getFlattenDependencies() {
