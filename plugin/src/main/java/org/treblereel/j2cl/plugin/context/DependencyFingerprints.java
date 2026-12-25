@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import com.google.common.hash.Hashing;
@@ -16,7 +15,8 @@ import org.treblereel.j2cl.plugin.model.JarDependency;
 
 /**
  * What each module of one build compiles against: its direct and transitive dependencies, what each of them depends
- * on in turn, and the contents of those that are jars. A dependency that loses one of its own dependencies changes
+ * on in turn and in which order, and the contents of those that are jars. The order is part of it because it decides
+ * the order of the classpath and of the scripts given to Closure. A dependency that loses one of its own dependencies changes
  * the fingerprint of every module above it, even when those modules still see the same set of jars. Computed before the first task starts and only read afterwards, so tasks need no locking.
  * The contents of reactor modules aren't covered: {@link ReactorCacheInvalidation} tracks them.
  */
@@ -36,10 +36,11 @@ public final class DependencyFingerprints {
             Map<String, List<Object>> contents = new TreeMap<>();
             for (Dependency dependency : graph.dependenciesOf(module.key())) {
                 contents.put(dependency.key(), List.of(dependency instanceof JarDependency jar ? jarHashes.of(jar) : "",
-                        new TreeSet<>(graph.directDependenciesOf(dependency.key()))));
+                        List.copyOf(graph.directDependenciesOf(dependency.key()))));
             }
             fingerprints.put(module.key(), contents.isEmpty() ? "" : Hashing.sha256()
-                    .hashString(new Gson().toJson(contents), StandardCharsets.UTF_8).toString());
+                    .hashString(new Gson().toJson(List.of(graph.directDependenciesOf(module.key()), contents)),
+                            StandardCharsets.UTF_8).toString());
         }
         return new DependencyFingerprints(Map.copyOf(fingerprints));
     }

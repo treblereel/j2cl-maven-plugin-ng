@@ -30,6 +30,7 @@ import org.treblereel.j2cl.plugin.model.JarDependency;
 import org.treblereel.j2cl.plugin.model.ReactorDependency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,8 +136,8 @@ class DependencyChangeCacheTest {
 
             // The root still sees Lib and C. Only Lib has lost access to C.
             TaskInput.clearCache();
-            JarDependency root = sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;"), c);
-            assertMissingType(context, root);
+            JarDependency lib = sourceJar("Lib", "public C value;");
+            assertLibraryCompilationFails(context, sourceJar("App", "public Lib lib;", lib, c), lib);
         }
     }
 
@@ -151,17 +152,35 @@ class DependencyChangeCacheTest {
             // Simulate selective eviction between rebuilds. Lib's completed future remains in memory.
             TaskInput.clearCacheForDependency(root.key());
             Files.delete(context.getOutputDirectory().resolve(root.key()).resolve(".success"));
-            assertMissingType(context, sourceJar("App", "public Lib lib;", sourceJar("Lib", "public C value;")));
+            JarDependency lib = sourceJar("Lib", "public C value;");
+            assertLibraryCompilationFails(context, sourceJar("App", "public Lib lib;", lib), lib);
         }
     }
 
-    private void assertMissingType(BuildContext context, JarDependency root) {
-        var failure = assertThrows(CompletionException.class, () -> compileRoot(context, root));
-        Throwable cause = failure;
-        while (cause.getCause() != null) {
-            cause = cause.getCause();
+    @Test
+    void cachedClosureOutputMatchesCleanBuildAfterReorderingTransitiveScripts() throws IOException {
+        JarDependency a = scriptJar("A");
+        JarDependency b = scriptJar("B");
+        JarDependency original = scriptJar("Root", scriptJar("Lib", a, b));
+        JarDependency reordered = scriptJar("Root", scriptJar("Lib", b, a));
+
+        String first = optimizedScript(original);
+        String cached = optimizedScript(reordered);
+        try (BuildContext context = context()) {
+            Files.move(context.getOutputDirectory(), directory.resolve("previous-cache"));
         }
-        assertTrue(cause.getMessage().contains("Lib.java"), cause::toString);
+        String clean = optimizedScript(reordered);
+
+        assertNotEquals(first, clean, "Order must affect the scripts in this fixture");
+        assertEquals(clean, cached);
+    }
+
+    private void assertLibraryCompilationFails(BuildContext context, JarDependency root, JarDependency lib) {
+        Path failed = context.getOutputDirectory().resolve(lib.key()).resolve(".failed");
+        assertTrue(Files.notExists(failed), "The initial library compilation must have succeeded");
+        assertThrows(CompletionException.class, () -> compileRoot(context, root));
+        // Not the message: on Windows Turbine runs in its own process and the exception has only its exit code.
+        assertTrue(Files.isRegularFile(failed), "The library must have been recompiled and failed");
     }
 
     private void compileRoot(BuildContext context, JarDependency root) {
@@ -175,6 +194,34 @@ class DependencyChangeCacheTest {
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
                 zip.putNextEntry(new ZipEntry("test/" + name + ".java"));
                 zip.write(("package test; public class " + name + " { " + members + " }").getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        return jarDependency(name, "1", file, dependencies);
+    }
+
+    private String optimizedScript(JarDependency root) throws IOException {
+        TaskInput.clearCache();
+        try (BuildContext context = context()) {
+            BuildPreparation.prepare(root, context);
+            // These jars contain only plain JS. Supply the empty Java transpilation output.
+            for (Dependency module : DependencyGraph.collect(root).modules()) {
+                new TaskInput(module, context, LOG) {
+                    public OutputTypes getOutputTypes() { return OutputTypes.TRANSPILED_JS; }
+                    public void process() { }
+                }.runTask().join();
+            }
+            Path output = new ClosureTask(root, context, LOG).runTask().join();
+            return Files.readString(output.resolve("app.js"));
+        }
+    }
+
+    private JarDependency scriptJar(String name, Dependency... dependencies) throws IOException {
+        Path file = directory.resolve(name + ".jar");
+        if (Files.notExists(file)) {
+            try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+                zip.putNextEntry(new ZipEntry(name + ".js"));
+                zip.write(("window.alert('" + name + "');").getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
             }
         }

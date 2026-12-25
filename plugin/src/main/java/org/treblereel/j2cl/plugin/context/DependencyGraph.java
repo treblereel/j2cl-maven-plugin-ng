@@ -56,9 +56,9 @@ public final class DependencyGraph {
         return reachable(List.of(key), dependencies).stream().map(modules::get).toList();
     }
 
-    /** The keys of the modules the given one depends on directly. */
+    /** The keys of the modules the given one depends on directly, in the order it declares them. */
     public Set<String> directDependenciesOf(String key) {
-        return dependencies.getOrDefault(key, Set.of());
+        return Collections.unmodifiableSet(dependencies.getOrDefault(key, Set.of()));
     }
 
     /** The keys of the modules that depend on any of the given ones, directly or transitively. */
