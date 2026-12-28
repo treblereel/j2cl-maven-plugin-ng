@@ -35,7 +35,7 @@ class ReactorCacheInvalidationTest {
         Files.writeString(library.sources.resolve("Source.java"), "changed");
 
         assertEquals(Set.of("library", "left", "right", "app"),
-                ReactorCacheInvalidation.invalidate(app, cache()));
+                ReactorCacheInvalidation.invalidate(DependencyGraph.collect(app), cache()));
         for (Module module : List.of(library, left, right, app)) {
             assertFalse(Files.exists(marker(module)));
         }
@@ -48,7 +48,7 @@ class ReactorCacheInvalidationTest {
         Module app = module("app", library);
         String original = Files.readString(marker(app));
 
-        assertTrue(ReactorCacheInvalidation.invalidate(app, cache()).isEmpty());
+        assertTrue(ReactorCacheInvalidation.invalidate(DependencyGraph.collect(app), cache()).isEmpty());
         assertEquals(original, Files.readString(marker(app)));
         assertTrue(Files.exists(marker(library)));
     }
@@ -59,7 +59,7 @@ class ReactorCacheInvalidationTest {
         Module app = module("app", library);
         Files.delete(marker(library));
 
-        assertEquals(Set.of("library", "app"), ReactorCacheInvalidation.invalidate(app, cache()));
+        assertEquals(Set.of("library", "app"), ReactorCacheInvalidation.invalidate(DependencyGraph.collect(app), cache()));
         assertFalse(Files.exists(marker(app)));
     }
 
@@ -79,9 +79,9 @@ class ReactorCacheInvalidationTest {
         Path jarMarker = cache().resolve(jar.key()).resolve(".success");
         Files.createDirectories(jarMarker.getParent());
         Files.writeString(jarMarker, new Gson().toJson(status));
-        assertTrue(ReactorCacheInvalidation.invalidate(app, cache()).isEmpty());
+        assertTrue(ReactorCacheInvalidation.invalidate(DependencyGraph.collect(app), cache()).isEmpty());
         Files.writeString(artifact, "changed");
-        assertEquals(Set.of(jar.key(), app.key()), ReactorCacheInvalidation.invalidate(app, cache()));
+        assertEquals(Set.of(jar.key(), app.key()), ReactorCacheInvalidation.invalidate(DependencyGraph.collect(app), cache()));
         assertFalse(Files.exists(marker(app)));
         assertFalse(Files.exists(jarMarker));
     }

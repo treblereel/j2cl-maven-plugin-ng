@@ -38,6 +38,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.treblereel.j2cl.plugin.config.BuildConfig;
 import org.treblereel.j2cl.plugin.context.ArtifactResolver;
 import org.treblereel.j2cl.plugin.context.BuildContext;
+import org.treblereel.j2cl.plugin.context.DependencyGraph;
 import org.treblereel.j2cl.plugin.context.ReactorCacheInvalidation;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.JarDependency;
@@ -114,7 +115,7 @@ class TurbineResourcesTest {
             lib.getProperties().setProperty("greeting", "updated library");
             assertEquals(scope.equals("provided") ? Set.of(root.key())
                     : Set.of(root.key(), new ReactorDependency(lib, resolver).key()),
-                    ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()));
+                    ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()));
         }
         try (BuildContext context = context(app, resolver, "example.app.MainInput",
                 "main.txt=application|templates/library.txt=updated library|jar.txt=packaged", "test-only.txt|library-test-only.txt")) {
@@ -175,7 +176,7 @@ class TurbineResourcesTest {
         try (BuildContext context = context(app, resolver, "example.app.MainInput",
                 "selected.txt=before|jar.txt=before", "excluded.txt")) {
             new TurbineCodeTask(root, context, LOG).runTask().join();
-            assertTrue(ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()).isEmpty());
+            assertTrue(ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()).isEmpty());
             String before = root.getHash();
             Files.writeString(filters, "filtered=after\n");
             assertNotEquals(before, root.getHash(), "Filter-file contents must invalidate APT");
@@ -189,7 +190,7 @@ class TurbineResourcesTest {
             Files.writeString(app.getFile().toPath(), "<project><name>Changed filtering metadata</name></project>");
             assertNotEquals(before, root.getHash(), "POM metadata used by filtering must invalidate APT");
             assertEquals(Set.of(root.key(), resolver.toDependency(external).key()),
-                    ReactorCacheInvalidation.invalidate(root, context.getOutputDirectory()));
+                    ReactorCacheInvalidation.invalidate(DependencyGraph.collect(root), context.getOutputDirectory()));
         }
         try (BuildContext context = context(app, resolver, "example.app.MainInput", "jar.txt=after", "selected.txt|excluded.txt")) {
             new TurbineCodeTask(root, context, LOG).runTask().join();
